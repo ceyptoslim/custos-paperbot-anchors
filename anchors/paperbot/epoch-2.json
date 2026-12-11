@@ -1,0 +1,10 @@
+{
+  "anchor_hash": "3a15ebc640a2fba5e97c4a29891b65099ce12ce04868a90d9ae327dbac87fe50",
+  "anchored_at_utc": "2026-12-11T23:41:24Z",
+  "chain_length": 19,
+  "epoch": 2,
+  "gap": null,
+  "head_hash": "7024b017bbb2871a8a6f7b7608d354f63a2ce87a42d09efa1980a29e8d664340",
+  "prev_anchor_hash": "d84a53ff6d13af48ef7a2682367b2265e661535dcc623ee84b0830ac2f021146",
+  "tenant_id": "paperbot"
+}
