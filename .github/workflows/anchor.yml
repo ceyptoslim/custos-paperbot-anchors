@@ -45,7 +45,7 @@ jobs:
       # What matters is whether HEAD has moved ahead of the remote.
       - name: Push the new epoch
         run: |
-          git fetch --quiet origin main
+          git fetch --quiet origin main:refs/remotes/origin/main
           if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
             echo "no new epoch to push"
             exit 0
