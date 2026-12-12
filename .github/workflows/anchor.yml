@@ -1,0 +1,52 @@
+name: anchor
+
+# Anchors the store that ceyptoslim/custos-paperbot publishes. Runs in this
+# repository, against this repository, using only this repository's own
+# GITHUB_TOKEN, so no credential that can write a second repository exists.
+#
+# The bot publishes at :00, so this runs at :20 and anchors a store that has
+# settled. The store is public, so reading it needs no credential either.
+
+on:
+  schedule:
+    - cron: "20 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: anchor
+  cancel-in-progress: false
+
+jobs:
+  anchor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+
+      - name: Install the custody library
+        run: pip install "git+https://github.com/ceyptoslim/CUSTOS-CORE.git"
+
+      - name: Read the published store
+        run: git clone --depth 1 https://github.com/ceyptoslim/custos-paperbot.git ../store
+
+      - name: Anchor the chain head
+        run: python3 anchor_runner.py --store-repo ../store --anchor-repo .
+
+      - name: Commit the new epoch
+        run: |
+          if [ -z "$(git status --porcelain anchors)" ]; then
+            echo "no new anchor"
+            exit 0
+          fi
+          git config user.name "custos-custody"
+          git config user.email "custody@custos.invalid"
+          git add anchors
+          git commit -m "custody anchor paperbot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push

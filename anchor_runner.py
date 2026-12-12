@@ -1,0 +1,112 @@
+"""Anchor the paper bot's audit chain head into this repository.
+
+Self-contained on purpose. The code that anchors lives with the anchors, not
+with the repository being audited, so a store that was rewritten cannot bring
+its own anchoring logic along with it. This script reads a checkout of
+ceyptoslim/custos-paperbot and never writes to it.
+
+Two anchor kinds share this repository. Epochs 1-999 are head anchors, the
+chain length and head hash at a moment in time. Epochs from 1000 up are policy
+commits, the digest of the policy set the audit records cite. The ranges are
+separate because the writing library numbers the two kinds independently while
+giving both the same filename.
+
+Usage:
+    python3 anchor_runner.py --store-repo ../store --anchor-repo .
+"""
+
+import argparse
+import os
+import sys
+
+TENANT_ID = "paperbot"
+POLICY_EPOCH_BASE = 1000
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--store-repo", required=True,
+                    help="path to a checkout of custos-paperbot")
+    ap.add_argument("--anchor-repo", default=".",
+                    help="path to this anchor repository")
+    a = ap.parse_args()
+
+    audit_db = os.path.join(a.store_repo, "audit.db")
+    policy_db = os.path.join(a.store_repo, "policy.db")
+    if not os.path.isfile(audit_db):
+        print(f"  no store at {audit_db}")
+        return 2
+
+    # Persistence is resolved from the environment when a tenant is built.
+    os.environ["AUDIT_DB_PATH"] = audit_db
+    os.environ["POLICY_DB_PATH"] = policy_db
+
+    from custos.custody import AnchorManager, GitAnchorSink
+    from custos.tenant import TenantConfig, TenantManager
+
+    tm = TenantManager()
+    tm.register(TENANT_ID, TenantConfig(tenant_id=TENANT_ID))
+    chain = tm.get_strict(TENANT_ID).audit_chain
+
+    before = chain.head()[0]
+
+    sink = GitAnchorSink(a.anchor_repo)
+    existing = sink.load_anchors()
+    heads = [x for x in existing if x.get("kind") != "policy_commit"]
+    pols = [x for x in existing if x.get("kind") == "policy_commit"]
+
+    head_mgr = AnchorManager([sink], lambda: {TENANT_ID: chain},
+                             anchor_n=1, anchor_t=1.0)
+    if heads:
+        last = max(heads, key=lambda d: int(d["epoch"]))
+        st = head_mgr._tenant_state(TENANT_ID)
+        st["epoch"] = int(last["epoch"])
+        st["length"] = int(last["chain_length"])
+        st["anchor_hash"] = last["anchor_hash"]
+        st["last_anchor_utc"] = last.get("anchored_at_utc")
+
+    policy_mgr = AnchorManager([sink], lambda: {TENANT_ID: chain},
+                               anchor_n=1, anchor_t=1.0)
+    st = policy_mgr._policy_state.setdefault(
+        f"policy::{TENANT_ID}",
+        {"epoch": POLICY_EPOCH_BASE - 1, "anchor_hash": "0" * 64},
+    )
+    if pols:
+        last = max(pols, key=lambda d: int(d["epoch"]))
+        st["epoch"] = int(last["epoch"])
+        st["anchor_hash"] = last["anchor_hash"]
+    else:
+        st["epoch"] = POLICY_EPOCH_BASE - 1
+
+    length, head_hash = chain.head()
+    if heads:
+        last = max(heads, key=lambda d: int(d["epoch"]))
+        if (int(last["chain_length"]) == int(length)
+                and last["head_hash"] == head_hash):
+            # Nothing has been appended since the last anchor. A second epoch
+            # with the same length and head says nothing new and would fill the
+            # log with identical records, so this run ends quietly.
+            print(f"  head unchanged at length {length}; no new epoch")
+            return 0
+
+    head_mgr.anchor_due(force=True)
+
+    after = chain.head()[0]
+    if after != before:
+        # Never anchor a store this script changed: the length would not match
+        # the store a reader can fetch, and the mismatch would read as tampering.
+        print(f"  store length moved {before} -> {after}; refusing to anchor")
+        return 3
+
+    anchors = sink.load_anchors()
+    new_heads = [x for x in anchors if x.get("kind") != "policy_commit"]
+    last = max(new_heads, key=lambda d: int(d["epoch"])) if new_heads else None
+    print(f"  store length {after}   anchors {len(existing)} -> {len(anchors)}")
+    if last:
+        print(f"  epoch {last['epoch']}  length {last['chain_length']}  "
+              f"head {last['head_hash'][:16]}  prev {last['prev_anchor_hash'][:16]}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
