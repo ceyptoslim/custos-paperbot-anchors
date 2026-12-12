@@ -39,14 +39,17 @@ jobs:
       - name: Anchor the chain head
         run: python3 anchor_runner.py --store-repo ../store --anchor-repo .
 
-      - name: Commit the new epoch
+      # The sink commits the anchor itself, so the working tree is clean by the
+      # time this runs. Testing for a dirty tree would always find nothing and
+      # exit without ever pushing, leaving the epoch stranded in the runner.
+      # What matters is whether HEAD has moved ahead of the remote.
+      - name: Push the new epoch
         run: |
-          if [ -z "$(git status --porcelain anchors)" ]; then
-            echo "no new anchor"
+          git fetch --quiet origin main
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+            echo "no new epoch to push"
             exit 0
           fi
-          git config user.name "custos-custody"
-          git config user.email "custody@custos.invalid"
-          git add anchors
-          git commit -m "custody anchor paperbot $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push
+          echo "epochs to push:"
+          git log --oneline origin/main..HEAD
+          git push origin HEAD:main
