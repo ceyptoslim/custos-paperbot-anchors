@@ -79,16 +79,28 @@ def main():
         st["epoch"] = POLICY_EPOCH_BASE - 1
 
     length, head_hash = chain.head()
+    heartbeat = False
     if heads:
         last = max(heads, key=lambda d: int(d["epoch"]))
         if (int(last["chain_length"]) == int(length)
                 and last["head_hash"] == head_hash):
-            # Nothing has been appended since the last anchor. A second epoch
-            # with the same length and head says nothing new and would fill the
-            # log with identical records, so this run ends quietly.
-            print(f"  head unchanged at length {length}; no new epoch")
-            return 0
+            heartbeat = True
 
+    # Anchor on every run, including runs where the store did not move.
+    #
+    # The earlier behaviour was to return quietly here, on the reasoning that a
+    # second epoch with the same length and head says nothing new. That reasoning
+    # holds only while nothing depends on knowing the runner was alive. Once an
+    # outside holder is verifying the series, a missing epoch has to mean
+    # something, and with the quiet return it means two things at once: either
+    # the store did not move, or this process never ran. Those are not the same
+    # claim and only one of them is innocent.
+    #
+    # So a run with nothing to anchor still writes an epoch that repeats the
+    # length and head. It is a heartbeat: it says this process observed this
+    # store at this time. The epoch number still advances, so P3 stays intact,
+    # and P2 and P4 both tolerate a repeated length because they compare each
+    # anchor against the record at that length rather than requiring growth.
     head_mgr.anchor_due(force=True)
 
     after = chain.head()[0]
@@ -103,7 +115,8 @@ def main():
     last = max(new_heads, key=lambda d: int(d["epoch"])) if new_heads else None
     print(f"  store length {after}   anchors {len(existing)} -> {len(anchors)}")
     if last:
-        print(f"  epoch {last['epoch']}  length {last['chain_length']}  "
+        kind = "heartbeat" if heartbeat else "head"
+        print(f"  epoch {last['epoch']}  {kind}  length {last['chain_length']}  "
               f"head {last['head_hash'][:16]}  prev {last['prev_anchor_hash'][:16]}")
     return 0
 

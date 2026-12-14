@@ -23,6 +23,27 @@ best-effort basis, so a run can arrive late or be dropped; the log trails the
 store between runs rather than tracking it minute by minute, and the skip guard
 means a run with nothing new to anchor writes no epoch.
 
+### Every run leaves a mark, including the quiet ones
+
+An epoch used to be written only when the store had moved, on the reasoning that a
+second epoch with the same length and head says nothing new. That holds while
+nobody is reading the series. Once someone outside is verifying it, a missing
+epoch has to mean something, and the quiet return made it mean two things at once:
+either the store did not move, or this process never ran. Only one of those is
+innocent.
+
+So a run with nothing to anchor still writes an epoch repeating the length and
+head. That is a heartbeat, and it says this process observed this store at this
+time. Repeated lengths are how you recognise one: consecutive epochs carrying the
+same chain_length and the same head_hash are heartbeats, and a change in the length
+is a run where the store moved.
+
+The propositions tolerate this. P3 requires only that epochs increase, which they
+do. P2 and P4 compare each anchor against the record at that length rather than
+requiring the length to grow, so a repeated length verifies exactly as a new one
+does. Verified on 14 December 2026 with five epochs sharing one length: all six
+propositions ESTABLISHED.
+
 ## Timestamps: the part the operator cannot forge
 
 Every anchor carries a `.tsr` file, an RFC 3161 timestamp token from Sectigo's
