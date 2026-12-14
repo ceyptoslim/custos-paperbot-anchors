@@ -55,3 +55,22 @@ jobs:
           echo "epochs to push:"
           git log --oneline origin/main..HEAD
           git push origin HEAD:main
+
+      # The timestamp is the only part of this record that an operator cannot
+      # forge after the fact, so it is requested as close to the anchor as
+      # possible. A time stamp authority being down must not fail the anchoring
+      # itself: the token is additive, and the next run fills in what was missed.
+      - name: Timestamp the new anchor
+        continue-on-error: true
+        run: python3 timestamp.py all
+
+      - name: Commit the timestamps
+        run: |
+          git fetch --quiet origin main:refs/remotes/origin/main
+          if [ -z "$(git status --porcelain -- '*.tsr')" ]; then
+            echo "no new timestamp to commit"
+            exit 0
+          fi
+          git add -- '*.tsr'
+          git commit -q -m "timestamp: RFC 3161 token for the new epoch"
+          git push origin HEAD:main
