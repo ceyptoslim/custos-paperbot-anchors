@@ -4,8 +4,10 @@ name: anchor
 # repository, against this repository, using only this repository's own
 # GITHUB_TOKEN, so no credential that can write a second repository exists.
 #
-# The bot publishes at :00, so this runs at :20 and anchors a store that has
-# settled. The store is public, so reading it needs no credential either.
+# The bot is scheduled at :00, so this is scheduled at :20 to anchor a store that
+# has settled. GitHub treats both as best-effort: a run can arrive late or be
+# dropped, so the log trails the store rather than tracking it minute by minute.
+# The store is public, so reading it needs no credential either.
 
 on:
   schedule:

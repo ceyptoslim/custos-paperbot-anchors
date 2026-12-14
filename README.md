@@ -16,5 +16,12 @@ This repository holds chain heads and policy digests only. It does not hold the
 audit records, so a reader can check that the store they hold is the store that
 was anchored, and cannot read the decisions from here.
 
+Anchoring is scheduled hourly at :20 by a workflow in this repository, which reads
+the companion repository's published store anonymously and commits the new epoch
+here using only this repository's token. GitHub runs scheduled workflows on a
+best-effort basis, so a run can arrive late or be dropped; the log trails the
+store between runs rather than tracking it minute by minute, and the skip guard
+means a run with nothing new to anchor writes no epoch.
+
 Verification lives in the companion repository, `custos-paperbot`, in
 `verify_external.py`.
