@@ -16,11 +16,47 @@ Usage:
 """
 
 import argparse
+import json
 import os
 import sys
 
 TENANT_ID = "paperbot"
 POLICY_EPOCH_BASE = 1000
+
+
+def gate_block(store_repo):
+    """The store owner's own refusal count, read from the state it publishes.
+
+    A refusal the gate could not record never reaches the chain, so the store can
+    stand at one length while the gate refuses every proposal. That is what
+    happened from 14 to 16 December: length 34 for 28 hours, five proposals
+    refused as action_gate_record_unwritable, and the heartbeats recorded the flat
+    length faithfully without saying why. A repeated length meant two things and
+    the third, a writer that cannot write, had no representation.
+
+    This block gives it one. A flat length with a rising count reads as a closed
+    gate; a flat length with an unchanged count reads as a quiet store. The block
+    is inside the anchor hash, so it cannot be adjusted afterwards without
+    breaking P3.
+
+    Returns None when the file or the key is absent, which leaves the anchor
+    without a block rather than inventing one.
+    """
+    path = os.path.join(store_repo, "state.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            state = json.load(fh)
+    except Exception:
+        return None
+    gr = state.get("gate_refusals")
+    if not isinstance(gr, dict):
+        return None
+    return {
+        "refusals": int(gr.get("count", 0)),
+        "last_rule": gr.get("last_rule"),
+        "last_at": gr.get("last_at"),
+        "counted_since": gr.get("since"),
+    }
 
 
 def main():
@@ -56,7 +92,8 @@ def main():
     pols = [x for x in existing if x.get("kind") == "policy_commit"]
 
     head_mgr = AnchorManager([sink], lambda: {TENANT_ID: chain},
-                             anchor_n=1, anchor_t=1.0)
+                             anchor_n=1, anchor_t=1.0,
+                             metadata_provider=lambda _t: gate_block(a.store_repo))
     if heads:
         last = max(heads, key=lambda d: int(d["epoch"]))
         st = head_mgr._tenant_state(TENANT_ID)
@@ -118,6 +155,10 @@ def main():
         kind = "heartbeat" if heartbeat else "head"
         print(f"  epoch {last['epoch']}  {kind}  length {last['chain_length']}  "
               f"head {last['head_hash'][:16]}  prev {last['prev_anchor_hash'][:16]}")
+        g = last.get("gate")
+        if g:
+            print(f"  gate refusals {g.get('refusals')}  last {g.get('last_rule')}"
+                  f" at {g.get('last_at')}  counted since {g.get('counted_since')}")
     return 0
 
 

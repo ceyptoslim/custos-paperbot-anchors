@@ -44,6 +44,50 @@ requiring the length to grow, so a repeated length verifies exactly as a new one
 does. Verified on 14 December 2026 with five epochs sharing one length: all six
 propositions ESTABLISHED.
 
+### The gate block: when a flat length is not a quiet store
+
+A heartbeat says this process observed this store at this time. It does not say
+the store was able to grow. Those came apart between 14 and 16 December 2026: the
+store stood at length 34 for 28 hours while every proposal was refused as
+`action_gate_record_unwritable`, because the content store directory was missing
+and the gate could not record a decision. The gate failed closed and wrote
+nothing, the build stayed green, and the heartbeats recorded the flat length
+faithfully without saying why.
+
+A refusal the gate could not record never reaches the chain, so reading the store
+cannot show it. It exists only in the store owner's own state, which is why each
+new epoch now carries a `gate` block read from that state:
+
+```json
+"gate": {
+  "refusals": 0,
+  "last_rule": null,
+  "last_at": null,
+  "counted_since": "2026-12-16T15:05:00Z"
+}
+```
+
+Read it beside `chain_length`:
+
+| chain_length | refusals | what it means |
+|---|---|---|
+| unchanged | unchanged | the store is quiet and the gate is not refusing |
+| unchanged | rising | the gate is refusing, so the store cannot grow |
+| rising | any | the store moved, and the refusals are context |
+
+`refusals` is a monotonic count of gate refusals, not a count within the epoch, so
+the difference between two epochs is what happened between them.
+`counted_since` is when the counter began, because a count with no start is not a
+count. The five refusals that preceded the counter are in the store's own
+`state.json` log and in the commits that fixed the cause; they are not in this
+number, and this block does not pretend they are.
+
+The block is inside the anchor hash. Editing `refusals` in an existing epoch
+breaks P3, and the RFC 3161 token covers the whole file as well, so the
+correction is visible in two independent places. Epochs written before the block
+existed carry no `gate` key and hash exactly as they always did, which is why
+they still verify.
+
 ## Timestamps: the part the operator cannot forge
 
 Every anchor carries a `.tsr` file, an RFC 3161 timestamp token from Sectigo's
