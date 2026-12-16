@@ -20,8 +20,8 @@ Anchoring is scheduled hourly at :20 by a workflow in this repository, which rea
 the companion repository's published store anonymously and commits the new epoch
 here using only this repository's token. GitHub runs scheduled workflows on a
 best-effort basis, so a run can arrive late or be dropped; the log trails the
-store between runs rather than tracking it minute by minute, and the skip guard
-means a run with nothing new to anchor writes no epoch.
+store between runs rather than tracking it minute by minute. A run with nothing
+new to anchor still writes an epoch, and the section below explains why.
 
 ### Every run leaves a mark, including the quiet ones
 
