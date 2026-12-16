@@ -16,6 +16,7 @@ Usage:
 """
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -51,12 +52,22 @@ def gate_block(store_repo):
     gr = state.get("gate_refusals")
     if not isinstance(gr, dict):
         return None
-    return {
+    block = {
         "refusals": int(gr.get("count", 0)),
         "last_rule": gr.get("last_rule"),
         "last_at": gr.get("last_at"),
         "counted_since": gr.get("since"),
     }
+    # The counter definition's digest travels with the anchor, so a reader can
+    # anchor the definition and not only the counts taken under it. An absent
+    # file means an absent field rather than a guessed digest.
+    definition = os.path.join(store_repo, "metrics", "counter-definition-v1.json")
+    try:
+        with open(definition, "rb") as fh:
+            block["counter_definition_sha256"] = hashlib.sha256(fh.read()).hexdigest()
+    except Exception:
+        pass
+    return block
 
 
 def main():
