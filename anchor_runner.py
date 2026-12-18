@@ -61,10 +61,21 @@ def gate_block(store_repo):
     # The counter definition's digest travels with the anchor, so a reader can
     # anchor the definition and not only the counts taken under it. An absent
     # file means an absent field rather than a guessed digest.
-    definition = os.path.join(store_repo, "metrics", "counter-definition-v1.json")
+    definition = os.path.join(store_repo, "metrics", "counter-definition-v2.json")
     try:
         with open(definition, "rb") as fh:
             block["counter_definition_sha256"] = hashlib.sha256(fh.read()).hexdigest()
+    except Exception:
+        pass
+    # A digest of the published tuple, and when it was generated. A stale counter
+    # and a current one otherwise look identical to a holder, who has to notice the
+    # drift themselves. With these two fields staleness is visible in the anchor.
+    counter = os.path.join(store_repo, "metrics", "counter.json")
+    try:
+        with open(counter, "rb") as fh:
+            raw = fh.read()
+        block["counter_digest"] = hashlib.sha256(raw).hexdigest()
+        block["counter_generated_at"] = json.loads(raw).get("generated_at_utc")
     except Exception:
         pass
     return block
