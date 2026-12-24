@@ -61,7 +61,7 @@ def gate_block(store_repo):
     # The counter definition's digest travels with the anchor, so a reader can
     # anchor the definition and not only the counts taken under it. An absent
     # file means an absent field rather than a guessed digest.
-    definition = os.path.join(store_repo, "metrics", "counter-definition-v3.json")
+    definition = os.path.join(store_repo, "metrics", "counter-definition-v4.json")
     try:
         with open(definition, "rb") as fh:
             block["counter_definition_sha256"] = hashlib.sha256(fh.read()).hexdigest()
