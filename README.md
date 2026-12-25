@@ -108,11 +108,13 @@ That extracts the signer chain from the token, checks it against the system CA
 bundle, and confirms the imprint matches the file. Change one byte of the anchor
 and it fails.
 
-An honest limit, stated because it is easy to overclaim: epochs 1 to 8 were
-backfilled on 14 December 2026, so their tokens prove those anchors existed by
-that date, not that they existed on the date each one records. Every epoch from 9
-onward is stamped within the same workflow run that creates it, so for those the
-token is contemporaneous with the anchor.
+An honest limit, stated because it is easy to overclaim: epochs 1 to 8 and the
+policy-commit epoch 1000 were backfilled on 14 December 2026, in one commit at
+05:59:48Z, with token times between 05:59:12Z and 05:59:36Z. For those nine the
+token proves the file existed by that date, not on the date each one records.
+Every head epoch from 9 onward is stamped within the same workflow run that
+creates it, one to three seconds after the anchor time, so for those the token is
+contemporaneous with the anchor.
 
 Verification lives in the companion repository, `custos-paperbot`, in
 `verify_external.py`.
