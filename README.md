@@ -20,8 +20,11 @@ Anchoring is scheduled hourly at :20 by a workflow in this repository, which rea
 the companion repository's published store anonymously and commits the new epoch
 here using only this repository's token. GitHub runs scheduled workflows on a
 best-effort basis, so a run can arrive late or be dropped; the log trails the
-store between runs rather than tracking it minute by minute. A run with nothing
-new to anchor still writes an epoch, and the section below explains why.
+store between runs rather than tracking it minute by minute. What that schedule
+actually delivered, measured across the first 62 epochs on 27 December 2026, is
+3.97 runs a day over 15.6 days, a median interval of 5.25 hours and a longest
+gap of 18.5 hours. A run with nothing new to anchor still writes an epoch, and
+the section below explains why.
 
 ### Every run leaves a mark, including the quiet ones
 
