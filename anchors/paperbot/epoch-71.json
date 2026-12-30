@@ -1,0 +1,19 @@
+{
+  "anchor_hash": "0e0ea3f1756ff4eabddd43933254eeb806929a518a5bfaf3006dffb9781cb01c",
+  "anchored_at_utc": "2026-12-30T06:36:04Z",
+  "chain_length": 123,
+  "epoch": 71,
+  "gap": null,
+  "gate": {
+    "counted_since": "2026-12-16T14:45:32Z",
+    "counter_definition_sha256": "4d120872c5260ee0cc4a720f0842cbcf4497d285ffad1b4282c36645c83cacdd",
+    "counter_digest": "92fafa0713f6a8e1a1901970d2ab26fe9345add1d44538e06971db38257c0799",
+    "counter_generated_at": "2026-12-30T04:29:37Z",
+    "last_at": "2026-12-22T04:26:52Z",
+    "last_rule": "paper_rugcheck_score",
+    "refusals": 5
+  },
+  "head_hash": "a2daea68a82062263a43fed19116f7127079fc0a3c70f41fd3c9468a5558bf5f",
+  "prev_anchor_hash": "1b894699d821d5100b892dd0007ab3d50f540346b78f31fbbf980e00dbbe5452",
+  "tenant_id": "paperbot"
+}
